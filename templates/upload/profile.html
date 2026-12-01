@@ -57,6 +57,32 @@
         <button type="submit">Save Profile</button>
     </form>
 
+    {# ── Password ──────────────────────────────────────────────────────── #}
+    <h2 class="section-heading" style="margin-top:2.5rem;">Change Password</h2>
+    <form method="post" action="/profile/">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="change_password">
+        <div>
+            <label for="old_password">Current password</label>
+            <input type="password" id="old_password" name="old_password"
+                   autocomplete="current-password" required>
+        </div>
+        <div class="two-col">
+            <div>
+                <label for="new_password1">New password</label>
+                <input type="password" id="new_password1" name="new_password1"
+                       autocomplete="new-password" required>
+            </div>
+            <div>
+                <label for="new_password2">Confirm new password</label>
+                <input type="password" id="new_password2" name="new_password2"
+                       autocomplete="new-password" required>
+            </div>
+        </div>
+        <p class="hint">At least 8 characters, not entirely numeric, not too common.</p>
+        <button type="submit">Change Password</button>
+    </form>
+
     {# ── Dive site log ─────────────────────────────────────────────────── #}
     <h2 class="section-heading" style="margin-top:2.5rem;">Add Dive Site to My Log</h2>
     <form method="post" action="/profile/" id="diveLogForm">

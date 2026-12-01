@@ -1,7 +1,10 @@
-from django.http import FileResponse, Http404, HttpRequest, JsonResponse
+from django.http import (
+    FileResponse, Http404, HttpRequest, HttpResponseRedirect, JsonResponse,
+)
 from django.shortcuts import get_object_or_404, render, redirect
 from django.core.mail import send_mail
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
@@ -153,6 +156,9 @@ def profile_view(request):
             messages.success(request, 'Profile updated.')
             return redirect('/profile/')
 
+        if action == 'change_password':
+            return _handle_password_change(request)
+
         if action == 'add_dive_site':
             dive_site_id = request.POST.get('dive_site_id', '').strip()
             new_site_name = request.POST.get('new_site_name', '').strip()
@@ -200,6 +206,19 @@ def profile_view(request):
         'organisation_type_choices': ORGANISATION_TYPE_CHOICES,
         'new_site_prefill': request.GET,
     })
+
+
+def _handle_password_change(request: HttpRequest) -> HttpResponseRedirect:
+    """Change the user's password, keeping them logged in on success."""
+    form = PasswordChangeForm(request.user, request.POST)
+    if not form.is_valid():
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+        return redirect('/profile/')
+    update_session_auth_hash(request, form.save())
+    messages.success(request, 'Password changed.')
+    return redirect('/profile/')
 
 
 def _new_site_error(name: str, site_id: str) -> str | None:

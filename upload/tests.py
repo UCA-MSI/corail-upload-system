@@ -72,6 +72,61 @@ class ProfileDiveSiteCreationTests(TestCase):
         self.assertEqual(site.country, "Indonesia")
 
 
+class ProfilePasswordChangeTests(TestCase):
+    OLD = "secret123!"
+    NEW = "Coral-Reef-2026"
+
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(username="diver", password=self.OLD)
+        self.client.force_login(self.user)
+
+    def _change(self, old: str, new1: str, new2: str) -> HttpResponse:
+        return self.client.post("/profile/", {
+            "action": "change_password",
+            "old_password": old,
+            "new_password1": new1,
+            "new_password2": new2,
+        }, follow=True)
+
+    def test_change_password_updates_and_keeps_session(self) -> None:
+        response = self._change(self.OLD, self.NEW, self.NEW)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.NEW))
+        self.assertContains(response, "Password changed.")
+        self.assertEqual(self.client.get("/profile/").status_code, 200)
+
+    def test_wrong_current_password_is_rejected(self) -> None:
+        response = self._change("wrong", self.NEW, self.NEW)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.OLD))
+        self.assertContains(response, "old password was entered incorrectly")
+
+    def test_mismatched_new_passwords_are_rejected(self) -> None:
+        response = self._change(self.OLD, self.NEW, "something-else-1")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.OLD))
+        self.assertContains(response, "didn")
+
+    def test_weak_new_password_is_rejected(self) -> None:
+        self._change(self.OLD, "1234", "1234")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.OLD))
+
+    def test_superuser_can_change_password(self) -> None:
+        admin = User.objects.create_superuser(username="boss", password=self.OLD)
+        self.client.force_login(admin)
+        self._change(self.OLD, self.NEW, self.NEW)
+        admin.refresh_from_db()
+        self.assertTrue(admin.check_password(self.NEW))
+
+    def test_anonymous_user_is_redirected_to_login(self) -> None:
+        self.client.logout()
+        response = self.client.post("/profile/", {"action": "change_password"})
+        self.assertRedirects(
+            response, "/login/?next=/profile/", fetch_redirect_response=False
+        )
+
+
 class UploadPageDiveSiteSelectionTests(TestCase):
     def setUp(self) -> None:
         self.user = User.objects.create_user(username="diver", password="secret123")
