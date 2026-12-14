@@ -14,3 +14,6 @@ db.sqlite3
 
 # Uploaded media (dev)
 media/
+
+# Last commit deployed by update.sh
+.last_deployed
